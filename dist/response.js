@@ -340,6 +340,7 @@
   var exerciseDesk = (tab = "verify") => root + "?exercise=typhoon&tab=" + tab;
   var stages = ["storm", "report", "verify", "capacity", "allocate", "receive", "review"];
   var exerciseStage = (stage) => studio + "&stage=" + stage;
+  var sceneVersion = document.querySelector('meta[name="resilienceshare-scene-version"]')?.content;
   var dashboard = "/demo/admin/data-evidence?tab=response";
   var out = (path) => "#" + path;
   var date = (value) => value ? new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "\u2014";
@@ -1777,7 +1778,7 @@
         ref: frame,
         title: "3D typhoon scene",
         className: "rs16-3d",
-        src: "ResilienceShare_Scenario_Studio_V16.html?response3d=1",
+        src: "ResilienceShare_Scenario_Studio_V16.html?response3d=1" + (sceneVersion ? "&v=" + sceneVersion : ""),
         allow: "fullscreen",
         onLoad: () => setLoaded(true)
       });

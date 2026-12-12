@@ -6,3 +6,8 @@ html:has(.rs16-stage-only),body.rs16-stage-only{width:100%;height:100%;margin:0;
 .rs16-stage-only #rs14View :is(canvas,.rs15-canvas){width:100%!important;height:100%!important;min-height:0!important}
 .rs16-stage-only :is(#rs14 .rs14-top,#rs14 .rs14-hazards,#rs14Steps,#rs14 .rs14-side,#rs14 .rs14-scene > header,#rs14 .rs14-footer,#rs14ServiceView,#rs15Views,#rs14 .rs14-compare){display:none!important}
 .rs16-stage-only #rs14Caption{display:none!important}
+.rs16-stage-only #rs14Canvas{visibility:hidden}
+.rs16-stage-preview{position:absolute;inset:0;z-index:3;margin:0;overflow:hidden;background:#203c42}
+.rs16-stage-preview[hidden]{display:none}
+.rs16-stage-preview img{width:100%;height:100%;object-fit:cover}
+.rs16-stage-preview figcaption{position:absolute;left:12px;bottom:12px;margin:0;padding:6px 10px;border-radius:6px;background:#172e30;color:#fafbf7;font:500 13px system-ui,sans-serif}

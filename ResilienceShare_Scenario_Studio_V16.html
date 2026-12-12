@@ -40,7 +40,7 @@ body.rs14-mode{margin:0!important;background:#eef2ef!important;color:#19352e;ove
 @media(max-width:1050px){#rs14ServiceView{width:165px;padding:8px;top:7px;right:7px}#rs14ServiceView h3{font-size:13px}#rs14ServiceView .r14-ui-row{font-size:10px;padding:6px 4px}#rs14ServiceView .r14-ui-kicker{font-size:8px}}
 @media(max-width:720px){#rs14ServiceView{position:relative;right:auto;top:auto;width:100%;margin:0;box-shadow:none}#rs14 .case-view{height:auto;min-height:480px}#rs14 .case-view #rs14Canvas{height:290px}#rs14 .case-view .rs14-scene-caption{display:none}}
 
-</style><link rel="icon" href="data:,"><link rel="stylesheet" href="dist/studio.css?v=39c837c75c69"><link rel="stylesheet" href="src/response-studio.css?v=c992c77dcb40"><script src="dist/studio.js?v=1962266b943d"></script><script type="application/json" id="rs15AllocationEvidence">{
+</style><link rel="icon" href="data:,"><link rel="stylesheet" href="dist/studio.css?v=39c837c75c69"><link rel="stylesheet" href="src/response-studio.css?v=33662b16fe94"><script src="dist/studio.js?v=1962266b943d"></script><script type="application/json" id="rs15AllocationEvidence">{
   "release": "GM-REL-6-05300f7e3d",
   "venues": [
     {
@@ -1114,15 +1114,20 @@ viewbar.addEventListener('click',event=>{
 if(window.Resilience15){
   window.Resilience15.mount(canvas,el('rs14Labels')).then(render=>{
     v15Draw=render;
+    window.rs16StagePresentation?.loaded();
   }).catch(error=>{
     canvas.dataset.v15Error=error.message;
     allocationBoard?.useTable();
-    console.error('V15 scene could not load; using the V14 scene',error);
+    window.rs16StagePresentation?.unavailable();
+    console.error('Studio scene could not load',error);
   });
+}else{
+  queueMicrotask(()=>window.rs16StagePresentation?.unavailable());
 }
 
 function draw(t){
   if(dash||step===6||root.hidden)return;
+  if(window.rs16StagePresentation&&!v15Draw)return;
   const view=updateAllocation();
   const sandtable=allocationBoard?.sandtable;
   if(view!=='scene'&&!sandtable)return;
@@ -1132,11 +1137,12 @@ function draw(t){
         canvas.classList.add('rs15-ready');
         canvas.dataset.v15Active='true';
         canvas.dataset.renderer='three-webgl2';
+        window.rs16StagePresentation?.rendered();
         return;
       }
     }catch(error){
       canvas.dataset.v15Error=error.message;
-      console.error('V15 render failed; using V14',error);
+      console.error('Studio render failed',error);
     }
     v15Draw=null;
     allocationBoard?.useTable();
@@ -1144,6 +1150,10 @@ function draw(t){
     canvas.parentElement.querySelector('.rs15-canvas')?.remove();
     canvas.dataset.v15Active='false';
     canvas.dataset.renderer=gl?'webgl':'software-3d';
+    if(window.rs16StagePresentation){
+      window.rs16StagePresentation.unavailable();
+      return;
+    }
   }if(!rendererReady||dash||step===6||root.hidden)return;let rt=canvas.getBoundingClientRect();if(!rt.width||!rt.height)return;let dpr=Math.min(gl?1.6:1,devicePixelRatio||1),w=Math.round(rt.width*dpr),h=Math.round(rt.height*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}if(gl)gl.viewport(0,0,w,h);let sky=hazard===0?[.78,.82,.75]:hazard===2?[.46,.60,.62]:[.58,.70,.71];if(S[step].art!=='district'&&step!==4)sky=[.70,.79,.74];if(gl){gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}verts=[];labels=[];let kind=S[step].art,p=progress(),tt=paused?frozen:t;let radius=kind==='district'?22.8:kind==='transfer'?15.2:11.3,cy=kind==='district'?15.6:kind==='transfer'?10.8:8.4,at=[0,kind==='district'?.6:.7,0];radius/=zoom;cy/=zoom;let eye=[Math.sin(angle)*radius,cy,Math.cos(angle)*radius];if(kind==='home'&&w/h>1.4){let shift=1.8;let dx=Math.cos(angle)*shift,dz=-Math.sin(angle)*shift;at[0]+=dx;at[2]+=dz;eye[0]+=dx;eye[2]+=dz}vp=mul(persp(Math.PI/3.65,w/h,.1,120),look(eye,at));if(kind==='district')district(tt,p);else if(kind==='home')home(tt,p);else if(kind==='command')command(tt,p);else if(kind==='transfer')transfer(tt,p);else shelter(tt,p);if(gl){gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(locP);gl.enableVertexAttribArray(locC);gl.vertexAttribPointer(locP,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(locC,3,gl.FLOAT,false,24,12);gl.uniformMatrix4fv(locM,false,vp);gl.drawArrays(gl.TRIANGLES,0,verts.length/6)}else rasterize(w,h,sky);el('rs14Labels').innerHTML=labels.map(l=>{let p=projectLabel(l.p);return p?`<div class="rlabel ${l.kind}" style="left:${p[0]}%;top:${p[1]}%">${l.t}</div>`:''}).join('')}
 // CPU rasterizer: perspective transform + triangle depth buffer (same world meshes as WebGL).
 let depthBuffer=null,pixels=null,renderW=0,renderH=0;
@@ -1165,10 +1175,34 @@ function loop(now){if(!root.hidden){if(now-lastPaint>100){updateText();if(auto&&
 if(new URLSearchParams(location.search).has('response3d')){
   document.body.classList.add('rs16-stage-only');
   let sceneToken='', scenePaused=false;
+  const preview=document.createElement('figure');
+  preview.className='rs16-stage-preview';
+  const still=document.createElement('img');
+  still.alt='';
+  const status=document.createElement('figcaption');
+  status.setAttribute('role','status');
+  status.textContent='Loading 3D scene…';
+  preview.append(still,status);
+  el('rs14View').append(preview);
+  window.rs16StagePresentation={
+    loaded(){
+      start=performance.now();
+      frozen=0;
+      paused=scenePaused;
+    },
+    rendered(){
+      preview.hidden=true;
+    },
+    unavailable(){
+      preview.hidden=false;
+      status.textContent='3D preview';
+    },
+  };
   const setScene = state => {
     if(!Number.isInteger(state.shot)||state.shot<0||state.shot>5)return;
     const token=[state.shot,state.person,state.visual,state.replay].join('/');
     const changed=sceneToken!==token;
+    window.rs16Access=state.access;
     if(changed){
       sceneToken=token;
       hazard=2;
@@ -1180,11 +1214,18 @@ if(new URLSearchParams(location.search).has('response3d')){
       focusPerson=state.shot===4?personIndex:null;
       viewTraditional=false;
       window.rs16Visual=state.visual;
+      const asset='assets/scene-previews/typhoon-'+state.shot+'.jpg';
+      if(still.getAttribute('src')!==asset)still.src=asset;
+      frozen=0;
+      paused=!!state.paused;
       renderUI();
+    }else if(state.paused&&!scenePaused){
+      frozen=time();
+      paused=true;
+    }else if(!state.paused&&scenePaused){
+      start=performance.now()-frozen*1000;
+      paused=false;
     }
-    window.rs16Access=state.access;
-    if(state.paused&&!scenePaused){frozen=time();paused=true;}
-    if(!state.paused&&scenePaused){start=performance.now()-frozen*1000;paused=false;}
     scenePaused=!!state.paused;
     draw(time());
   };
