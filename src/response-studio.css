@@ -1,0 +1,8 @@
+html:has(.rs16-stage-only),body.rs16-stage-only{width:100%;height:100%;margin:0;overflow:hidden;background:#203c42}
+.rs16-stage-only .shell,.rs16-stage-only #rs14,.rs16-stage-only #rs14Main,.rs16-stage-only .rs14-scene,.rs16-stage-only #rs14View{display:block!important;width:100%!important;height:100%!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0!important;border:none!important;border-radius:0!important}
+.rs16-stage-only .shell{position:static}
+.rs16-stage-only #rs14Main{position:absolute!important;inset:0;z-index:1}
+.rs16-stage-only #rs14View{position:absolute!important;inset:0}
+.rs16-stage-only #rs14View :is(canvas,.rs15-canvas){width:100%!important;height:100%!important;min-height:0!important}
+.rs16-stage-only :is(#rs14 .rs14-top,#rs14 .rs14-hazards,#rs14Steps,#rs14 .rs14-side,#rs14 .rs14-scene > header,#rs14 .rs14-footer,#rs14ServiceView,#rs15Views,#rs14 .rs14-compare){display:none!important}
+.rs16-stage-only #rs14Caption{display:none!important}
